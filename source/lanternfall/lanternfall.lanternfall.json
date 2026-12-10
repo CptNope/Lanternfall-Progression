@@ -1,0 +1,10 @@
+{
+ "runner": "lanternfall",
+ "manifest": "manifest.json",
+ "out": "batch",
+ "moss_workflow": "moss-sprite-lora_api.json",
+ "pixel_lora": "pixel-art-moss-image-sft-epoch-10.safetensors",
+ "pixel_lora_strength": 0.8,
+ "walk_lora": "pixel_4walk_32x48_qwen_image_edit_2511_v1.safetensors",
+ "job_timeout": 900
+}

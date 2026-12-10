@@ -104,6 +104,8 @@
   nav.top { display: flex; gap: 18px; padding: 18px 0 0; font: 600 13px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; position: relative; z-index: 1; }
   nav.top a { color: var(--muted); text-decoration: none; padding-bottom: 4px; border-bottom: 2px solid transparent; }
   nav.top a.on { color: var(--glow); border-color: var(--glow); }
+  .cta { display: block; text-align: center; font: 600 15px/1.2 var(--sans); padding: 14px 16px; border-radius: 12px; text-decoration: none; color: #2a1606; background: linear-gradient(#ffcf7a, #f0a44a); box-shadow: 0 10px 30px -12px rgba(255, 176, 74, .7); }
+  .cta:hover { filter: brightness(1.06); }
   footer { padding: 60px 0 70px; color: var(--muted); font-size: 13.5px; text-align: center; }
   kbd { font: 600 12px/1 var(--sans); padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 
@@ -114,7 +116,7 @@
 <header class="hero">
   <canvas id="embers" aria-hidden="true"></canvas>
   <div class="wrap">
-    <nav class="top" style="margin:-54px 0 36px"><a href="index.html" class="on">Art</a><a href="music.html">Music &amp; sound</a></nav>
+    <nav class="top" style="margin:-54px 0 36px"><a href="index.html" class="on">Art</a><a href="music.html">Music &amp; sound</a><a href="play/index.html">Play</a><a href="editor/index.html">Art editor</a></nav>
     <div class="eyebrow">Lanternfall · art progression</div>
     <h1>From vector to full resolution</h1>
     <p class="lede">Lanternfall began with <b>no image files</b>: every tree, hero and monster was drawn by code. This page shows the same moments of the game in its three looks: the original <b>vector</b> art, the new <b>pixel art</b> made locally in ComfyUI, and the <b>full-resolution</b> version cut from the same renders at 4× the size.</p>
@@ -124,6 +126,7 @@
         <div class="controls" data-for="heroStage"></div>
       </div>
       <div class="legend" id="legend">
+        <a class="cta" href="play/index.html">Play the game in any of the three looks →</a>
         <div class="step" style="--c: var(--vec)"><div class="n">Stage 1</div><b>Vector</b><span>Shapes, gradients and lines the game draws every frame. Zero asset files.</span></div>
         <div class="step" style="--c: var(--pix)"><div class="n">Stage 2</div><b>Pixel art</b><span>Generated on your PC, then cut out, cleaned and reduced to crisp 32-pixel sprites.</span></div>
         <div class="step" style="--c: var(--hd)"><div class="n">Stage 3</div><b>Full resolution</b><span>The original 1024-pixel renders, cut out at 4× and saved as WebP.</span></div>

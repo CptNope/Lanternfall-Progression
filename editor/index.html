@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternfall art editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2218%22 r=%2210%22 fill=%22%23ffb04a%22/%3E%3Ccircle cx=%2216%22 cy=%2218%22 r=%225%22 fill=%22%23fff1c4%22/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #0b1026; --panel: #121a3a; --panel2: #18214a; --line: #2a3566; --ink: #e9e4d4; --muted: #96a0c4; --gold: #ffd27a; --flame: #ffb04a; --bad: #ff6b8b; --ok: #8fe08a;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.4 var(--sans); color-scheme: dark; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; }
+  button:hover { border-color: #46549a; }
+  button.on { background: color-mix(in srgb, var(--gold) 22%, var(--panel2)); border-color: var(--gold); color: #fff3d0; }
+  button.primary { background: linear-gradient(#ffcf7a, #f0a44a); color: #2a1606; border: 0; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  input[type=range] { width: 100%; accent-color: var(--flame); }
+  select, input[type=search], input[type=number] { background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; }
+  .app { display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; grid-template-rows: 44px minmax(0, 1fr) 150px; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid var(--line); background: #0e1430; }
+  header h1 { font: 600 14px/1 var(--sans); margin: 0; color: var(--gold); letter-spacing: .04em; }
+  header .path { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .grow { flex: 1; }
+  .status { font-size: 12px; color: var(--muted); }
+  .status.bad { color: var(--bad); } .status.ok { color: var(--ok); }
+
+  /* asset browser */
+  .browser { grid-column: 1; grid-row: 2 / 4; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: #0e1430; }
+  .browser .filters { padding: 10px; display: grid; gap: 7px; border-bottom: 1px solid var(--line); }
+  .browser .list { overflow: auto; flex: 1; padding: 6px; }
+  .item { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+  .item:hover { background: var(--panel); } .item.sel { background: var(--panel2); outline: 1px solid var(--gold); }
+  .item canvas { width: 40px; height: 40px; image-rendering: pixelated; background: repeating-conic-gradient(#232c55 0 25%, #1a2148 0 50%) 0 0 / 10px 10px; border-radius: 5px; }
+  .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .tags { display: flex; gap: 4px; margin-top: 2px; }
+  .tag { font-size: 10px; padding: 1px 5px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .tag.ed { color: var(--gold); border-color: #6b5a2e; } .tag.fr { color: var(--bad); border-color: #6b2e40; }
+
+  /* canvas */
+  .stage { grid-column: 2; grid-row: 2; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #070a1a; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .toolbar { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; gap: 5px; z-index: 2; }
+  .toolbar button { width: 38px; height: 34px; padding: 0; font-size: 15px; }
+  .viewbar { position: absolute; right: 10px; top: 10px; display: flex; gap: 5px; z-index: 2; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
+  .hint { position: absolute; left: 60px; bottom: 8px; color: var(--muted); font-size: 11.5px; z-index: 2; pointer-events: none; }
+  .zoomlbl { min-width: 54px; text-align: center; }
+
+  /* side panel */
+  .side { grid-column: 3; grid-row: 2 / 4; border-left: 1px solid var(--line); overflow: auto; background: #0e1430; }
+  .sec { padding: 12px; border-bottom: 1px solid var(--line); }
+  .sec h2 { font: 600 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 0 0 10px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 7px; flex-wrap: wrap; }
+  .row label { color: var(--muted); min-width: 74px; }
+  .row .val { min-width: 32px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 3px; }
+  .swatches i { width: 17px; height: 17px; border-radius: 3px; border: 1px solid #0008; cursor: pointer; display: block; }
+  .swatches i.sel { outline: 2px solid var(--gold); }
+  .note { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+
+  /* animation strip */
+  .anim { grid-column: 2; grid-row: 3; border-top: 1px solid var(--line); display: grid; grid-template-columns: 150px minmax(0, 1fr); background: #0e1430; min-height: 0; }
+  .anim .preview { border-right: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+  .anim .preview canvas { width: 130px; height: 130px; image-rendering: pixelated; }
+  .anim .right { display: flex; flex-direction: column; min-width: 0; }
+  .anim .ops { display: flex; gap: 5px; padding: 7px 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .frames { display: flex; gap: 6px; padding: 8px; overflow-x: auto; flex: 1; align-items: center; }
+  .frames .fr { flex: none; position: relative; border-radius: 6px; border: 1px solid var(--line); background: repeating-conic-gradient(#232c55 0 25%, #1a2148 0 50%) 0 0 / 10px 10px; cursor: pointer; }
+  .frames .fr.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .frames .fr.inseq { border-color: #6f86d6; }
+  .frames .fr canvas { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
+  .frames .fr span { position: absolute; left: 3px; top: 2px; font-size: 10px; color: var(--muted); }
+  .empty { color: var(--muted); padding: 14px; }
+
+  /* batch */
+  .modal { position: fixed; inset: 0; background: #0009; display: none; place-items: center; z-index: 10; }
+  .modal.show { display: grid; }
+  .modal .box { width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .modal .box header { border-radius: 12px 12px 0 0; }
+  .modal .body { overflow: auto; padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .modal .foot { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .bi { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #0e1430; }
+  .bi .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .bi canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; background: #4c7a3a; border-radius: 4px; }
+  .bi label { display: flex; gap: 6px; align-items: center; font-size: 12px; margin-top: 5px; overflow: hidden; }
+  .bi label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prog { flex: 1; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; } .prog i { display: block; height: 100%; width: 0; background: var(--flame); }
+  .confirm { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; display: none; gap: 8px; align-items: center; z-index: 11; box-shadow: 0 10px 30px #000a; }
+  .confirm.show { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="siteLink" href="../index.html" hidden style="color:var(--muted);text-decoration:none">← Progression</a>
+    <h1>Lanternfall art editor</h1>
+    <span class="path" id="pathLbl">Pick a picture on the left</span>
+    <span class="grow"></span>
+    <span class="status" id="status"></span>
+    <div class="row" style="margin:0">
+      <button id="verPixel" class="on" title="The pixel-art version (P)">Pixel</button>
+      <button id="verHd" title="The full-resolution version (H)">Full res</button>
+    </div>
+    <a id="playLink" href="../play/game.html" target="_blank" hidden><button>Play with my edits</button></a>
+    <button id="btnExport" hidden title="Download every fix saved in this browser as a zip, laid out like the assets folder">Export edits</button>
+    <button id="btnDownload" title="Download this picture">Download</button>
+    <button id="btnRevert" title="Throw away your fixes and go back to the generated picture">Revert</button>
+    <button id="btnSave" class="primary" title="Save (Ctrl+S)">Save</button>
+  </header>
+
+  <aside class="browser">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search (e.g. arin, slime, inn)">
+      <select id="cat"></select>
+      <div class="row" style="margin:0">
+        <select id="sort" style="flex:1"><option value="name">Sort by name</option><option value="fringe">Most white edge pixels first</option><option value="edited">Edited first</option></select>
+      </div>
+      <button id="btnBatch" title="Find and clean white edge pixels in every picture shown in this list">Batch clean this list…</button>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <canvas id="view"></canvas>
+    <div class="toolbar" id="tools">
+      <button data-tool="pencil" title="Pencil (B)">✏️</button>
+      <button data-tool="eraser" title="Eraser (E)">🧽</button>
+      <button data-tool="picker" title="Pick a colour (I, or Alt-click)">💧</button>
+      <button data-tool="fill" title="Fill an area (G)">🪣</button>
+      <button data-tool="fringe" title="Fringe brush: cleans white edge pixels under the brush (R)">✨</button>
+      <button data-tool="move" title="Move this frame's pixels (M, or arrow keys)">✥</button>
+      <button data-tool="pan" title="Pan (hold Space)">✋</button>
+    </div>
+    <div class="viewbar">
+      <button id="bgChecker" class="on" title="Checkerboard background">▦</button>
+      <button id="bgGrass" title="Grass background: white edge pixels stand out">🟩</button>
+      <button id="bgDark" title="Dark background">⬛</button>
+      <button id="bgLight" title="Light background">⬜</button>
+      <button id="btnGrid" class="on" title="Pixel grid (when zoomed in)">#</button>
+      <button id="btnOnion" title="Onion skin: show the previous frame faintly">🧅</button>
+      <button id="btnWhole" title="Show the whole sheet instead of one frame">⊞</button>
+      <button id="zOut">−</button><button class="zoomlbl" id="zLbl">100%</button><button id="zIn">+</button><button id="zFit">Fit</button>
+    </div>
+    <div class="hint" id="hint">Wheel to zoom · Space+drag or middle mouse to pan · Ctrl+Z / Ctrl+Y undo and redo</div>
+  </main>
+
+  <aside class="side">
+    <div class="sec">
+      <h2>Brush</h2>
+      <div class="row"><label>Colour</label><input type="color" id="color" value="#2a1a24"><label style="min-width:auto">Alpha</label><input type="range" id="alpha" min="0" max="255" value="255" style="width:80px"></div>
+      <div class="row"><label>Size</label><input type="range" id="size" min="1" max="24" value="1" style="flex:1"><span class="val" id="sizeV">1</span></div>
+      <div class="row"><label>Fill tolerance</label><input type="range" id="tol" min="0" max="120" value="16" style="flex:1"><span class="val" id="tolV">16</span></div>
+      <div class="note">Colours in this picture (click to use):</div>
+      <div class="swatches" id="swatches"></div>
+    </div>
+    <div class="sec">
+      <h2>Clean white edges</h2>
+      <div class="row"><label>Brightness ≥</label><input type="range" id="fL" min="120" max="255" value="185" style="flex:1"><span class="val" id="fLV">185</span></div>
+      <div class="row"><label>Colourfulness ≤</label><input type="range" id="fS" min="0" max="120" value="48" style="flex:1"><span class="val" id="fSV">48</span></div>
+      <div class="row"><label>Edge depth</label><input type="range" id="fW" min="1" max="4" value="1" style="flex:1"><span class="val" id="fWV">1</span></div>
+      <div class="row"><label>Fix by</label><select id="fMode" style="flex:1"><option value="outline">Using the nearby outline colour</option><option value="clear">Making them see-through</option></select></div>
+      <div class="row"><label>See-through</label><label style="min-width:auto"><input type="checkbox" id="fP" checked> include half see-through edge pixels</label></div>
+      <div class="row"><label>Where</label><select id="fScope" style="flex:1"><option value="all">The whole picture</option><option value="frame">This frame only</option></select></div>
+      <div class="row"><button id="fShow">Show them</button><button id="fApply" class="primary">Clean <span id="fCount"></span></button></div>
+      <p class="note">Marked pink: light, greyish pixels touching the see-through edge, left over from the background cut-out. White hair, snow or silver armour can look the same, so look before you clean, or use the fringe brush on just the bad spots.</p>
+      <div class="row" style="margin-top:8px"><label>Stray specks ≤</label><input type="number" id="speck" min="1" max="200" value="4" style="width:60px"><span class="note">px</span><button id="speckGo">Remove</button></div>
+    </div>
+    <div class="sec">
+      <h2>Frame</h2>
+      <div class="row"><button id="nudgeL">←</button><button id="nudgeR">→</button><button id="nudgeU">↑</button><button id="nudgeD">↓</button><button id="flipF" title="Mirror this frame left-right">⇋ Mirror</button></div>
+      <div class="row"><button id="copyF">Copy frame</button><button id="pasteF">Paste</button><button id="clearF">Clear</button></div>
+      <p class="note" id="frameNote">Arrow keys nudge the frame one pixel (Shift: four).</p>
+    </div>
+    <div class="sec">
+      <h2>Notes</h2>
+      <p class="note" id="saveNote">Saving writes your fixed copy to <b>batch\edits</b>. The game, the test build and full-resolution mode use it in place of the generated picture, and a ComfyUI re-run never overwrites it. <b>Revert</b> removes your copy.</p>
+    </div>
+  </aside>
+
+  <section class="anim" id="anim">
+    <div class="preview"><canvas id="prev" width="130" height="130"></canvas></div>
+    <div class="right">
+      <div class="ops" id="animOps"></div>
+      <div class="frames" id="frames"><div class="empty">Pick a picture. Animation strips, walk sheets and pose sheets show their frames here.</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="batch"><div class="box">
+  <header><h1>Batch clean white edges</h1><span class="grow"></span><span class="status" id="bStatus"></span><button id="bClose">Close</button></header>
+  <div class="row" style="padding:10px 10px 0"><label style="min-width:auto">Versions</label>
+    <label style="min-width:auto"><input type="checkbox" id="bPx" checked> pixel</label><label style="min-width:auto"><input type="checkbox" id="bHd" checked> full res</label>
+    <span class="note">Each version uses its own "Clean white edges" settings (set them while a pixel or full-res picture is open). Untick any picture where the white is meant to be there.</span></div>
+  <div class="body" id="bList"></div>
+  <div class="foot"><button id="bScan">Find them</button><div class="prog"><i id="bProg"></i></div><button id="bAll">Tick all</button><button id="bNone">Untick all</button><button id="bGo" class="primary" disabled>Clean and save ticked</button></div>
+</div></div>
+<div class="confirm" id="confirm"><span id="cMsg">Unsaved changes.</span><button id="cSave" class="primary">Save</button><button id="cDrop">Discard</button><button id="cCancel">Cancel</button></div>
+
+<script>
+'use strict';
+const TOKEN = '__EDIT_TOKEN__';
+// Two homes: the local test server (saves to batch\edits) or a static copy such as GitHub Pages, where fixes are
+// kept in this browser (the game copy next to it reads them too) and can be downloaded or exported.
+const STATIC = TOKEN.startsWith('__'), BASE = STATIC ? (window.LF_BASE || '../play/') : '/';
+const LKEY = 'lanternfall-progression:edits';
+const local = { get() { try { return JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch (e) { return {}; } }, set(m) { localStorage.setItem(LKEY, JSON.stringify(m)); } };
+const $ = id => document.getElementById(id);
+const src = rel => (STATIC && local.get()[rel]) || BASE + 'assets/' + rel;
+const S = {
+  files: [], anims: {}, hd: new Set(), edits: new Set(), fringe: {},
+  path: null, ver: 'pixel', img: null, cv: null, g: null, w: 0, h: 0, json: null, jsonDirty: false,
+  layout: null, frame: 0, whole: false, onion: false, grid: true, bg: 'checker',
+  z: 4, ox: 0, oy: 0, tool: 'pencil', color: [42, 26, 36, 255], size: 1,
+  undo: [], redo: [], dirty: false, preview: null, clip: null, playing: true, seqRow: 0, seqKind: 'walk',
+  // the cut-out left a light band about 1 px wide on pixel art and 2-4 px on the full-resolution pictures
+  set: { pixel: { L: 170, S: 48, W: 1, mode: 'outline', P: true }, hd: { L: 140, S: 60, W: 3, mode: 'clear', P: true } },
+};
+function loadSettings(v) { const o = S.set[v]; $('fL').value = o.L; $('fS').value = o.S; $('fW').value = o.W; $('fMode').value = o.mode; $('fP').checked = o.P; for (const id of ['fL', 'fS', 'fW']) $(id + 'V').textContent = $(id).value; }
+function keepSettings() { S.set[S.ver] = { L: +$('fL').value, S: +$('fS').value, W: +$('fW').value, mode: $('fMode').value, P: $('fP').checked }; }
+const status = (t, cls = '') => { const s = $('status'); s.textContent = t; s.className = 'status ' + cls; };
+
+// ---------------- paths ----------------
+const hdPath = p => 'hd/' + p.replace(/\.png$/, '.webp');
+const cur = () => S.ver === 'hd' ? hdPath(S.path) : S.path;
+const catOf = p => { const a = p.split('/'); return a[0] === 'sprites' ? a[1] : a[0]; };
+const animOf = p => Object.values(S.anims).find(a => a.file === p) || null;
+const isSheet = p => /^sprites\/chars\/[^/]+\/sheet\.png$/.test(p);
+function layoutFor(p, w, h) {
+  if (isSheet(p)) { const cw = w / 6, ch = h / 4; const fr = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) fr.push({ x: c * cw, y: r * ch, w: cw, h: ch, r, c }); return { kind: 'sheet', frames: fr, cols: 6 }; }
+  const a = animOf(p) || (/(-anim|\/anim\/)/.test(p) ? { frames: S.json && S.json.frames || 3 } : null);
+  if (a && S.ver === 'pixel') { const n = (S.json && S.json.frames) || a.frames, fw = w / n; return { kind: 'strip', frames: Array.from({ length: n }, (_, i) => ({ x: i * fw, y: 0, w: fw, h })) }; }
+  return { kind: 'single', frames: [{ x: 0, y: 0, w, h }] };
+}
+const fr = () => S.whole || !S.layout ? { x: 0, y: 0, w: S.w, h: S.h } : S.layout.frames[S.frame];
+
+// ---------------- loading ----------------
+async function getJSON(u) { const r = await fetch(u, { cache: 'no-store' }); return r.ok ? r.json() : null; }
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+async function init() {
+  const s = document.createElement('script'); s.src = BASE + 'art-index.js?' + Date.now();
+  await new Promise(r => { s.onload = r; s.onerror = r; document.head.appendChild(s); });
+  const ix = window.ART_INDEX || { files: [], anims: {} };
+  S.files = ix.files.filter(f => !/\.json$/.test(f)); S.anims = ix.anims || {};
+  S.hd = new Set((await getJSON(BASE + 'assets/hd/index.json')) || []);
+  S.edits = new Set(STATIC ? Object.keys(local.get()) : ((await getJSON('/edits.json')) || []));
+  if (STATIC) { $('playLink').hidden = false; $('btnExport').hidden = false; $('siteLink').hidden = false; }
+  const cats = [...new Set(S.files.map(catOf))].sort();
+  $('cat').innerHTML = '<option value="">Everything</option>' + cats.map(c => `<option>${c}</option>`).join('');
+  $('cat').value = 'chars';
+  renderList();
+  if (STATIC) status('Fixes are saved in this browser. Export them to keep them.');
+}
+function visibleFiles() {
+  const q = $('q').value.trim().toLowerCase(), c = $('cat').value;
+  let list = S.files.filter(f => (!c || catOf(f) === c) && (!q || f.toLowerCase().includes(q)));
+  const sort = $('sort').value;
+  if (sort === 'fringe') list.sort((a, b) => (S.fringe[b] || 0) - (S.fringe[a] || 0));
+  else if (sort === 'edited') list.sort((a, b) => (S.edits.has(b) || S.edits.has(hdPath(b))) - (S.edits.has(a) || S.edits.has(hdPath(a))));
+  return list;
+}
+const thumbIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { thumbIO.unobserve(e.target); drawThumb(e.target); } }), { root: $('list') });
+async function drawThumb(cv) {
+  const p = cv.dataset.p; try {
+    const u = src(p); const im = await loadImg(u.startsWith('data:') ? u : u + '?t=' + (cv.dataset.t || 0)); const g = cv.getContext('2d'); cv.width = 40; cv.height = 40;
+    const s = Math.min(40 / im.width, 40 / im.height), w = im.width * s, h = im.height * s; g.imageSmoothingEnabled = s < 1; g.drawImage(im, (40 - w) / 2, (40 - h) / 2, w, h);
+    if (S.fringe[p] === undefined) { S.fringe[p] = countFringe(im); const t = cv.parentNode.querySelector('.fr'); if (t && S.fringe[p]) { t.textContent = S.fringe[p] + ' white'; t.hidden = false; } }
+  } catch (e) { }
+}
+function renderList() {
+  const box = $('list'); box.innerHTML = '';
+  for (const p of visibleFiles().slice(0, 900)) {
+    const it = document.createElement('div'); it.className = 'item' + (p === S.path ? ' sel' : ''); it.dataset.p = p;
+    const cv = document.createElement('canvas'); cv.dataset.p = p;
+    const nm = p.replace(/^sprites\//, '').replace(/\.png$/, '');
+    const ed = S.edits.has(p) || S.edits.has(hdPath(p));
+    it.innerHTML = `<div></div><div><div class="nm"></div><div class="tags">${S.hd.has(p) ? '<span class="tag">full res</span>' : ''}${animOf(p) || isSheet(p) ? '<span class="tag">frames</span>' : ''}${ed ? '<span class="tag ed">edited</span>' : ''}<span class="tag fr" hidden></span></div></div>`;
+    it.firstChild.replaceWith(cv); it.querySelector('.nm').textContent = nm;
+    if (S.fringe[p]) { const t = it.querySelector('.fr'); t.textContent = S.fringe[p] + ' white'; t.hidden = false; }
+    it.onclick = () => guard(() => openAsset(p, S.ver === 'hd' && S.hd.has(p) ? 'hd' : 'pixel'));
+    box.appendChild(it); thumbIO.observe(cv);
+  }
+}
+async function openAsset(p, ver) {
+  if (S.path) keepSettings(); loadSettings(ver);
+  S.path = p; S.ver = ver; S.preview = null; S.undo = []; S.redo = []; S.dirty = false; S.jsonDirty = false; S.frame = 0;
+  const rel = cur();
+  status('Loading…');
+  S.json = null; const a = animOf(p), jrel = p.replace(/\.png$/, '.json');
+  if (a || /(-anim|\/anim\/)/.test(p)) S.json = STATIC && local.get()[jrel] ? JSON.parse(local.get()[jrel]) : await getJSON(BASE + 'assets/' + jrel + '?t=' + Date.now());
+  const u = src(rel); const im = await loadImg(u.startsWith('data:') ? u : u + '?t=' + Date.now());
+  S.w = im.width; S.h = im.height; S.cv = document.createElement('canvas'); S.cv.width = S.w; S.cv.height = S.h;
+  S.g = S.cv.getContext('2d', { willReadFrequently: true }); S.g.drawImage(im, 0, 0); S.img = S.g.getImageData(0, 0, S.w, S.h);
+  S.layout = layoutFor(p, S.w, S.h); S.whole = S.layout.kind === 'single';
+  $('pathLbl').textContent = rel + (S.edits.has(rel) ? '  (your edited copy)' : '');
+  $('verPixel').classList.toggle('on', ver === 'pixel'); $('verHd').classList.toggle('on', ver === 'hd'); $('verHd').disabled = !S.hd.has(p);
+  $('btnRevert').disabled = !S.edits.has(rel) && !(S.json && S.edits.has(p.replace(/\.png$/, '.json')));
+  $('size').max = ver === 'hd' ? 48 : 24; if (ver === 'hd' && S.size < 3) setSize(6); if (ver === 'pixel' && S.size > 4) setSize(1);
+  document.querySelectorAll('.item').forEach(e => e.classList.toggle('sel', e.dataset.p === p));
+  buildSwatches(); fit(); buildFrames(); updateCount(); status(`${S.w} × ${S.h}`);
+}
+
+// ---------------- view ----------------
+const view = $('view'), vg = view.getContext('2d');
+function resize() { const d = devicePixelRatio || 1, r = view.getBoundingClientRect(); view.width = Math.round(r.width * d); view.height = Math.round(r.height * d); render(); }
+function fit() {
+  if (!S.cv) return; const r = view.getBoundingClientRect(), f = fr();
+  let z = Math.min((r.width - 120) / f.w, (r.height - 60) / f.h); z = z >= 1 ? Math.floor(z) : z; S.z = Math.max(.05, z);
+  S.ox = (r.width - f.w * S.z) / 2; S.oy = (r.height - f.h * S.z) / 2; render();
+}
+function setZoom(z, cx, cy) {
+  const r = view.getBoundingClientRect(); cx ??= r.width / 2; cy ??= r.height / 2;
+  z = Math.min(64, Math.max(.05, z)); const ix = (cx - S.ox) / S.z, iy = (cy - S.oy) / S.z; S.z = z; S.ox = cx - ix * z; S.oy = cy - iy * z; render();
+}
+let checker = null;
+function render() {
+  const d = devicePixelRatio || 1, W = view.width, H = view.height; vg.setTransform(1, 0, 0, 1, 0, 0); vg.clearRect(0, 0, W, H);
+  $('zLbl').textContent = Math.round(S.z * 100) + '%';
+  if (!S.cv) return;
+  vg.setTransform(d, 0, 0, d, 0, 0);
+  const f = fr(), x = S.ox, y = S.oy, w = f.w * S.z, h = f.h * S.z;
+  if (S.bg === 'checker') { if (!checker) { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#2a3260'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#1e2550'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8); checker = vg.createPattern(c, 'repeat'); } vg.fillStyle = checker; }
+  else vg.fillStyle = { grass: '#4c7a3a', dark: '#11131c', light: '#e8e4d8' }[S.bg];
+  vg.fillRect(x, y, w, h);
+  vg.imageSmoothingEnabled = S.z < 1;
+  if (S.onion && !S.whole && S.layout.frames.length > 1) { const pf = S.layout.frames[(S.frame - 1 + S.layout.frames.length) % S.layout.frames.length]; vg.globalAlpha = .3; vg.drawImage(S.cv, pf.x, pf.y, pf.w, pf.h, x, y, w, h); vg.globalAlpha = 1; }
+  vg.drawImage(S.cv, f.x, f.y, f.w, f.h, x, y, w, h);
+  if (S.preview) {
+    vg.fillStyle = 'rgba(255,60,200,.85)'; const s = Math.max(S.z, 1.5);
+    for (const i of S.preview.idx) { const px = i % S.w, py = (i / S.w) | 0; if (px < f.x || py < f.y || px >= f.x + f.w || py >= f.y + f.h) continue; vg.fillRect(x + (px - f.x) * S.z, y + (py - f.y) * S.z, s, s); }
+  }
+  if (S.grid && S.z >= 8) {
+    vg.strokeStyle = 'rgba(255,255,255,.08)'; vg.lineWidth = 1; vg.beginPath();
+    for (let i = 0; i <= f.w; i++) { vg.moveTo(Math.round(x + i * S.z) + .5, y); vg.lineTo(Math.round(x + i * S.z) + .5, y + h); }
+    for (let j = 0; j <= f.h; j++) { vg.moveTo(x, Math.round(y + j * S.z) + .5); vg.lineTo(x + w, Math.round(y + j * S.z) + .5); }
+    vg.stroke();
+  }
+  if (S.whole && S.layout && S.layout.frames.length > 1) { vg.strokeStyle = 'rgba(255,210,122,.35)'; for (const q of S.layout.frames) vg.strokeRect(x + q.x * S.z + .5, y + q.y * S.z + .5, q.w * S.z, q.h * S.z); }
+  vg.strokeStyle = 'rgba(255,210,122,.5)'; vg.strokeRect(x - .5, y - .5, w + 1, h + 1);
+  if (hover && ['pencil', 'eraser', 'fringe'].includes(S.tool)) { const s = S.size, o = Math.floor((s - 1) / 2); vg.strokeStyle = '#fff'; vg.strokeRect(x + (hover[0] - f.x - o) * S.z + .5, y + (hover[1] - f.y - o) * S.z + .5, s * S.z - 1, s * S.z - 1); }
+}
+const syncCanvas = () => { S.g.putImageData(S.img, 0, 0); };
+function changed() { S.dirty = true; syncCanvas(); render(); drawFrameThumbs(); updateCount(); }
+
+// ---------------- undo ----------------
+function snapshot() { S.undo.push(new ImageData(new Uint8ClampedArray(S.img.data), S.w, S.h)); if (S.undo.length > (S.ver === 'hd' ? 16 : 60)) S.undo.shift(); S.redo = []; }
+function undo() { if (!S.undo.length) return; S.redo.push(S.img); S.img = S.undo.pop(); resizeIfNeeded(); changed(); }
+function redo() { if (!S.redo.length) return; S.undo.push(S.img); S.img = S.redo.pop(); resizeIfNeeded(); changed(); }
+function resizeIfNeeded() { if (S.img.width !== S.w) { const fw = S.layout.frames[0].w; S.w = S.img.width; S.cv.width = S.w; if (S.json) { S.json.frames = Math.round(S.w / fw); S.jsonDirty = true; } S.layout = layoutFor(S.path, S.w, S.h); S.frame = Math.min(S.frame, S.layout.frames.length - 1); buildFrames(); } }
+
+// ---------------- pixels ----------------
+const D = () => S.img.data;
+function put(x, y, c) { if (x < 0 || y < 0 || x >= S.w || y >= S.h) return; const i = (y * S.w + x) * 4, d = D(); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3]; }
+function get(x, y) { const i = (y * S.w + x) * 4, d = D(); return [d[i], d[i + 1], d[i + 2], d[i + 3]]; }
+function inFrame(x, y) { const f = S.whole ? { x: 0, y: 0, w: S.w, h: S.h } : S.layout.frames[S.frame]; return x >= f.x && y >= f.y && x < f.x + f.w && y < f.y + f.h; }
+function stamp(cx, cy, fn) { const s = S.size, o = Math.floor((s - 1) / 2); for (let y = cy - o; y < cy - o + s; y++) for (let x = cx - o; x < cx - o + s; x++) if (inFrame(x, y)) fn(x, y); }
+function line(x0, y0, x1, y1, fn) { const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { fn(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
+function flood(x, y, c) {
+  const t = get(x, y), tol = +$('tol').value, W = S.w, f = S.whole ? { x: 0, y: 0, w: S.w, h: S.h } : S.layout.frames[S.frame];
+  const same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]) <= tol * 2;
+  if (same(t, c) && tol === 0) return;
+  const seen = new Uint8Array(S.w * S.h), st = [[x, y]];
+  while (st.length) { const [px, py] = st.pop(); if (px < f.x || py < f.y || px >= f.x + f.w || py >= f.y + f.h) continue; const k = py * W + px; if (seen[k]) continue; seen[k] = 1; if (!same(get(px, py), t)) continue; put(px, py, c); st.push([px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]); }
+}
+
+// ---------------- white edge detection ----------------
+// A "fringe" pixel is light and greyish, and touches the see-through outside (or, at depth 2+, another fringe pixel).
+function findFringe(img, w, h, o = {}) {
+  const L = o.L ?? +$('fL').value, Smax = o.S ?? +$('fS').value, depth = o.W ?? +$('fW').value, region = o.region, d = img.data;
+  const partial = o.P ?? $('fP').checked, aT = 128;
+  const mark = new Uint8Array(w * h), out = [];
+  const light = i => { const r = d[i], g = d[i + 1], b = d[i + 2]; return (partial && d[i + 3] < 250) || ((r + g + b) / 3 >= L && Math.max(r, g, b) - Math.min(r, g, b) <= Smax); };
+  const open = (x, y) => x < 0 || y < 0 || x >= w || y >= h || d[(y * w + x) * 4 + 3] < aT || mark[y * w + x];
+  const x0 = region ? region.x : 0, y0 = region ? region.y : 0, x1 = region ? region.x + region.w : w, y1 = region ? region.y + region.h : h;
+  for (let pass = 0; pass < depth; pass++) {
+    const add = [];
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const k = y * w + x, i = k * 4; if (mark[k] || d[i + 3] === 0 || !light(i)) continue;
+      if (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1)) add.push(k);
+    }
+    for (const k of add) { mark[k] = 1; out.push(k); }
+    if (!add.length) break;
+  }
+  return { idx: out, mark };
+}
+function countFringe(im) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return findFringe(g.getImageData(0, 0, im.width, im.height), im.width, im.height, S.set.pixel).idx.length; }
+function fixFringe(img, w, h, res, mode) {
+  const d = img.data, { idx, mark } = res;
+  // replace with the darkest solid neighbour that isn't fringe itself (the outline), else clear
+  const fixes = [];
+  for (const k of idx) {
+    const x = k % w, y = (k / w) | 0; let best = null, bl = 1e9;
+    if (mode === 'outline') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const nk = ny * w + nx, i = nk * 4;
+      if (mark[nk] || d[i + 3] < 200) continue; const l = d[i] + d[i + 1] + d[i + 2]; if (l < bl) { bl = l; best = [d[i], d[i + 1], d[i + 2], d[i + 3]]; }
+    }
+    fixes.push([k, best]);
+  }
+  for (const [k, c] of fixes) { const i = k * 4; if (c && d[i + 3] >= 128) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3]; } else d[i + 3] = 0; }
+  return fixes.length;
+}
+function updateCount() {
+  if (!S.img) return; const region = $('fScope').value === 'frame' && !S.whole ? S.layout.frames[S.frame] : null;
+  const r = findFringe(S.img, S.w, S.h, { region }); $('fCount').textContent = r.idx.length ? `(${r.idx.length})` : '(none)';
+  if (S.preview) { S.preview = r; render(); }
+  return r;
+}
+function removeSpecks(max) {
+  const d = D(), w = S.w, h = S.h, seen = new Uint8Array(w * h); let n = 0; snapshot();
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || d[s * 4 + 3] === 0) continue; const comp = [], st = [s]; seen[s] = 1;
+    while (st.length) { const k = st.pop(); comp.push(k); const x = k % w, y = (k / w) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const nk = ny * w + nx; if (!seen[nk] && d[nk * 4 + 3] > 0) { seen[nk] = 1; st.push(nk); } } if (comp.length > max) break; }
+    if (comp.length <= max && !st.length) { for (const k of comp) d[k * 4 + 3] = 0; n += comp.length; }
+  }
+  changed(); status(`Removed ${n} stray pixels`, n ? 'ok' : '');
+}
+
+// ---------------- pointer ----------------
+let drawing = false, last = null, hover = null, panning = false, panFrom = null, spaceDown = false, moveFrom = null, moveSnap = null;
+function toImg(e) { const r = view.getBoundingClientRect(), f = fr(); return [Math.floor((e.clientX - r.left - S.ox) / S.z + f.x), Math.floor((e.clientY - r.top - S.oy) / S.z + f.y)]; }
+function applyAt(x, y) {
+  const t = S.tool;
+  if (t === 'pencil') stamp(x, y, (a, b) => put(a, b, S.color));
+  else if (t === 'eraser') stamp(x, y, (a, b) => put(a, b, [0, 0, 0, 0]));
+  else if (t === 'fringe') {
+    const s = S.size + 2, o = Math.floor((s - 1) / 2), region = { x: Math.max(0, x - o), y: Math.max(0, y - o), w: s, h: s };
+    region.w = Math.min(region.w, S.w - region.x); region.h = Math.min(region.h, S.h - region.y);
+    const r = findFringe(S.img, S.w, S.h, { region }); r.idx = r.idx.filter(k => inFrame(k % S.w, (k / S.w) | 0)); fixFringe(S.img, S.w, S.h, r, $('fMode').value);
+  }
+}
+view.addEventListener('pointerdown', e => {
+  if (!S.cv) return; view.setPointerCapture(e.pointerId);
+  if (e.button === 1 || spaceDown || S.tool === 'pan') { panning = true; panFrom = [e.clientX - S.ox, e.clientY - S.oy]; return; }
+  const [x, y] = toImg(e);
+  if (S.tool === 'picker' || e.altKey) { if (x >= 0 && y >= 0 && x < S.w && y < S.h) setColor(get(x, y)); return; }
+  if (S.tool === 'fill') { if (!inFrame(x, y)) return; snapshot(); flood(x, y, S.color); changed(); return; }
+  if (S.tool === 'move') { snapshot(); moveFrom = [x, y]; moveSnap = new ImageData(new Uint8ClampedArray(S.img.data), S.w, S.h); drawing = true; return; }
+  snapshot(); drawing = true; last = [x, y]; applyAt(x, y); syncCanvas(); render();
+});
+view.addEventListener('pointermove', e => {
+  if (panning) { S.ox = e.clientX - panFrom[0]; S.oy = e.clientY - panFrom[1]; render(); return; }
+  if (!S.cv) return; const [x, y] = toImg(e); hover = [x, y];
+  if (drawing && S.tool === 'move') { shiftFrame(x - moveFrom[0], y - moveFrom[1], moveSnap); syncCanvas(); render(); return; }
+  if (drawing) { line(last[0], last[1], x, y, applyAt); last = [x, y]; syncCanvas(); }
+  render();
+});
+const endStroke = () => { if (panning) { panning = false; return; } if (drawing) { drawing = false; moveSnap = null; changed(); } };
+view.addEventListener('pointerup', endStroke); view.addEventListener('pointercancel', endStroke);
+view.addEventListener('pointerleave', () => { hover = null; render(); });
+view.addEventListener('wheel', e => { e.preventDefault(); const r = view.getBoundingClientRect(); const k = e.deltaY < 0 ? 1.25 : 1 / 1.25; let z = S.z * k; if (S.z >= 1 && z >= 1) z = e.deltaY < 0 ? Math.floor(S.z) + 1 : Math.max(1, Math.ceil(S.z) - 1); setZoom(z, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+// shift the current frame's pixels by (dx, dy), from a snapshot
+function shiftFrame(dx, dy, src) {
+  const f = S.whole ? { x: 0, y: 0, w: S.w, h: S.h } : S.layout.frames[S.frame], d = S.img.data, s = src.data, W = S.w;
+  for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) {
+    const sx = x - dx, sy = y - dy, i = (y * W + x) * 4;
+    if (sx < f.x || sy < f.y || sx >= f.x + f.w || sy >= f.y + f.h) { d[i + 3] = 0; continue; }
+    const j = (sy * W + sx) * 4; d[i] = s[j]; d[i + 1] = s[j + 1]; d[i + 2] = s[j + 2]; d[i + 3] = s[j + 3];
+  }
+}
+function nudge(dx, dy) { if (!S.img) return; snapshot(); const k = S.ver === 'hd' ? 4 : 1; shiftFrame(dx * k, dy * k, S.undo[S.undo.length - 1]); changed(); }
+function frameData() { const f = S.layout.frames[S.frame]; return S.g.getImageData(f.x, f.y, f.w, f.h); }
+function putFrame(i, data) { const f = S.layout.frames[i]; S.g.putImageData(data, f.x, f.y); S.img = S.g.getImageData(0, 0, S.w, S.h); }
+function mirrorFrame() { if (!S.img) return; snapshot(); const f = S.layout.frames[S.frame], src = frameData(), out = new ImageData(f.w, f.h); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = (y * f.w + x) * 4, j = (y * f.w + (f.w - 1 - x)) * 4; for (let c = 0; c < 4; c++) out.data[i + c] = src.data[j + c]; } putFrame(S.frame, out); changed(); }
+
+// ---------------- frames panel ----------------
+const SEQ = { walk: [1, 0, 1, 2], attack: [3, 4], hurt: [5], all: [0, 1, 2, 3, 4, 5] }, ROWS = ['down', 'left', 'right', 'up'];
+function seqFrames() {
+  if (!S.layout) return [];
+  if (S.layout.kind === 'sheet') return SEQ[S.seqKind].map(c => S.seqRow * 6 + c);
+  if (S.layout.kind === 'strip') { const n = S.layout.frames.length, a = [...Array(n).keys()]; return $('pingpong') && $('pingpong').checked && n > 2 ? a.concat(a.slice(1, -1).reverse()) : a; }
+  return [0];
+}
+function buildFrames() {
+  const ops = $('animOps'), box = $('frames'); ops.innerHTML = ''; box.innerHTML = '';
+  const k = S.layout ? S.layout.kind : 'single';
+  const btn = (t, fn, title) => { const b = document.createElement('button'); b.textContent = t; if (title) b.title = title; b.onclick = fn; ops.appendChild(b); return b; };
+  const play = btn(S.playing ? '❚❚' : '▶', () => { S.playing = !S.playing; play.textContent = S.playing ? '❚❚' : '▶'; }, 'Play / pause the preview');
+  const fps = document.createElement('input'); fps.type = 'range'; fps.min = 1; fps.max = 16; fps.value = S.fps || 6; fps.style.width = '90px'; fps.id = 'fps'; fps.title = 'Frames per second'; fps.oninput = () => { S.fps = +fps.value; fl.textContent = fps.value + ' fps'; };
+  const fl = document.createElement('span'); fl.className = 'note'; fl.textContent = (S.fps || 6) + ' fps'; ops.append(fps, fl);
+  if (k === 'sheet') {
+    const row = document.createElement('select'); row.innerHTML = ROWS.map((r, i) => `<option value="${i}">${r}</option>`).join(''); row.value = S.seqRow; row.onchange = () => { S.seqRow = +row.value; buildFrames(); };
+    const kind = document.createElement('select'); kind.innerHTML = '<option value="walk">walk</option><option value="attack">attack</option><option value="hurt">hurt</option><option value="all">all six</option>'; kind.value = S.seqKind; kind.onchange = () => { S.seqKind = kind.value; buildFrames(); };
+    ops.append(row, kind);
+  }
+  if (k === 'strip') {
+    const pp = document.createElement('label'); pp.className = 'note'; pp.innerHTML = '<input type="checkbox" id="pingpong" checked> ping-pong'; ops.appendChild(pp);
+    btn('⧉ Duplicate', () => stripOp('dup'), 'Copy this frame next to itself');
+    btn('＋ Blank', () => stripOp('blank'), 'Add an empty frame after this one');
+    btn('◀ Move', () => stripOp('left'), 'Move this frame earlier');
+    btn('Move ▶', () => stripOp('right'), 'Move this frame later');
+    btn('🗑 Delete', () => stripOp('del'), 'Delete this frame');
+  }
+  if (k === 'single') { const n = document.createElement('span'); n.className = 'note'; n.textContent = 'Single picture: no frames.'; ops.appendChild(n); }
+  if (!S.layout) return;
+  const seq = new Set(seqFrames());
+  const list = k === 'sheet' ? S.layout.frames.map((_, i) => i).filter(i => Math.floor(i / 6) === S.seqRow) : S.layout.frames.map((_, i) => i);
+  for (const i of list) {
+    const d = document.createElement('div'); d.className = 'fr' + (i === S.frame && !S.whole ? ' sel' : '') + (seq.has(i) && k !== 'single' ? ' inseq' : '');
+    const c = document.createElement('canvas'); c.dataset.i = i; const lbl = document.createElement('span'); lbl.textContent = k === 'sheet' ? ['walk 1', 'stand', 'walk 2', 'attack 1', 'attack 2', 'hurt'][i % 6] : '#' + (i + 1);
+    d.append(c, lbl); d.onclick = () => { S.frame = i; S.whole = false; buildFrames(); fit(); updateCount(); }; box.appendChild(d);
+  }
+  drawFrameThumbs();
+  $('btnWhole').classList.toggle('on', S.whole);
+}
+function drawFrameThumbs() {
+  document.querySelectorAll('#frames canvas').forEach(c => {
+    const q = S.layout.frames[+c.dataset.i]; c.width = 64; c.height = 64; const g = c.getContext('2d'); const s = Math.min(64 / q.w, 64 / q.h);
+    g.imageSmoothingEnabled = s < 1; g.drawImage(S.cv, q.x, q.y, q.w, q.h, (64 - q.w * s) / 2, (64 - q.h * s) / 2, q.w * s, q.h * s);
+  });
+}
+function stripOp(op) {
+  if (!S.layout || S.layout.kind !== 'strip') return; snapshot();
+  const n = S.layout.frames.length, fw = S.layout.frames[0].w, i = S.frame;
+  const frames = S.layout.frames.map((_, k) => S.g.getImageData(k * fw, 0, fw, S.h));
+  if (op === 'dup') frames.splice(i + 1, 0, frames[i]);
+  if (op === 'blank') frames.splice(i + 1, 0, new ImageData(fw, S.h));
+  if (op === 'del') { if (n <= 1) return; frames.splice(i, 1); }
+  if (op === 'left' && i > 0) [frames[i - 1], frames[i]] = [frames[i], frames[i - 1]];
+  if (op === 'right' && i < n - 1) [frames[i + 1], frames[i]] = [frames[i], frames[i + 1]];
+  S.w = fw * frames.length; S.cv.width = S.w; S.g = S.cv.getContext('2d', { willReadFrequently: true });
+  frames.forEach((f, k) => S.g.putImageData(f, k * fw, 0)); S.img = S.g.getImageData(0, 0, S.w, S.h);
+  if (!S.json) S.json = {}; S.json.frames = frames.length; S.json.frameWidth = fw; S.jsonDirty = true;
+  S.layout = layoutFor(S.path, S.w, S.h); S.frame = op === 'left' ? Math.max(0, i - 1) : op === 'right' ? Math.min(frames.length - 1, i + 1) : op === 'del' ? Math.min(i, frames.length - 1) : op === 'dup' || op === 'blank' ? i + 1 : i;
+  buildFrames(); changed(); fit();
+}
+// preview loop
+const pv = $('prev'), pg = pv.getContext('2d'); let pvT = 0, pvI = 0;
+function loop(now) {
+  if (S.cv && S.layout) {
+    const seq = seqFrames(); if (S.playing && now - pvT > 1000 / (S.fps || 6)) { pvT = now; pvI = (pvI + 1) % Math.max(1, seq.length); }
+    const q = S.layout.frames[seq[pvI % seq.length] ?? 0]; pv.width = 130; pv.height = 130; pg.fillStyle = '#4c7a3a'; pg.fillRect(0, 0, 130, 130);
+    const s = Math.min(120 / q.w, 120 / q.h), sc = s >= 1 ? Math.floor(s) : s; pg.imageSmoothingEnabled = sc < 1;
+    pg.drawImage(S.cv, q.x, q.y, q.w, q.h, (130 - q.w * sc) / 2, 125 - q.h * sc, q.w * sc, q.h * sc);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------------- save / revert ----------------
+const asDataURL = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+async function put_(rel, blob) {
+  if (STATIC) {
+    const m = local.get(); m[rel] = rel.endsWith('.json') ? await blob.text() : await asDataURL(blob);
+    try { local.set(m); } catch (e) { throw new Error('This browser\'s storage is full: export your edits, then revert some'); }
+    return;
+  }
+  const r = await fetch('/edit/' + rel, { method: 'PUT', headers: { 'X-Edit-Token': TOKEN }, body: blob }); if (!r.ok) throw new Error('save refused (' + r.status + ')');
+}
+async function del_(rel) {
+  if (STATIC) { const m = local.get(); delete m[rel]; local.set(m); return true; }
+  const r = await fetch('/edit/' + rel, { method: 'DELETE', headers: { 'X-Edit-Token': TOKEN } }); return r.ok;
+}
+function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+// a plain (stored, uncompressed) zip of every fix in this browser
+function crc32(b) { let c, t = crc32.t || (crc32.t = Array.from({ length: 256 }, (_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; })); c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
+  const le = (n, b) => { const a = new Uint8Array(b); for (let i = 0; i < b; i++) a[i] = (n >>> (8 * i)) & 255; return a; };
+  for (const [name, data] of files) {
+    const nm = enc.encode(name), crc = crc32(data);
+    const head = [le(0x04034b50, 4), le(20, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(nm.length, 2), le(0, 2), nm];
+    dir.push([le(0x02014b50, 4), le(20, 2), le(20, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(nm.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nm]);
+    for (const h of head) { parts.push(h); off += h.length; } parts.push(data); off += data.length;
+  }
+  let dsize = 0; for (const d of dir) for (const h of d) { parts.push(h); dsize += h.length; }
+  parts.push(le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(dsize, 4), le(off, 4), le(0, 2));
+  return new Blob(parts, { type: 'application/zip' });
+}
+async function exportEdits() {
+  const m = local.get(), files = [];
+  for (const [rel, v] of Object.entries(m)) files.push(['edits/' + rel, v.startsWith('data:') ? new Uint8Array(await (await fetch(v)).arrayBuffer()) : new TextEncoder().encode(v)]);
+  if (!files.length) return status('No fixes saved in this browser yet');
+  download('lanternfall-art-edits.zip', zip(files)); status(`Exported ${files.length} files`, 'ok');
+}
+async function save() {
+  if (!S.cv) return; syncCanvas(); const rel = cur(); status('Saving…');
+  try {
+    const blob = await new Promise(r => S.cv.toBlob(r, S.ver === 'hd' ? 'image/webp' : 'image/png', S.ver === 'hd' ? .95 : undefined));
+    await put_(rel, blob); S.edits.add(rel);
+    if (S.jsonDirty && S.json) { const jr = S.path.replace(/\.png$/, '.json'); await put_(jr, new Blob([JSON.stringify(S.json, null, 1)], { type: 'application/json' })); S.edits.add(jr); S.jsonDirty = false; }
+    S.dirty = false; $('btnRevert').disabled = false; $('pathLbl').textContent = rel + '  (your edited copy)';
+    status(STATIC ? 'Saved in this browser. "Play with my edits" shows it.' : 'Saved. Reload the game to see it.', 'ok'); refreshItem(S.path);
+  } catch (e) { status(String(e.message || e), 'bad'); }
+}
+async function revert() {
+  if (!S.path) return; const rel = cur(), jr = S.path.replace(/\.png$/, '.json');
+  for (const p of [rel].concat(S.ver === 'pixel' && S.edits.has(jr) ? [jr] : [])) { if (await del_(p)) S.edits.delete(p); else return status('Revert refused', 'bad'); }
+  await openAsset(S.path, S.ver); status('Back to the generated picture', 'ok'); refreshItem(S.path);
+}
+function refreshItem(p) { delete S.fringe[p]; const it = [...document.querySelectorAll('.item')].find(e => e.dataset.p === p); if (!it) return; const cv = it.querySelector('canvas'); cv.dataset.t = Date.now(); drawThumb(cv); const ed = S.edits.has(p) || S.edits.has(hdPath(p)); let t = it.querySelector('.tag.ed'); if (ed && !t) { t = document.createElement('span'); t.className = 'tag ed'; t.textContent = 'edited'; it.querySelector('.tags').appendChild(t); } if (!ed && t) t.remove(); }
+// unsaved-changes guard (an in-page bar instead of a browser dialog)
+let pending = null;
+function guard(fn) { if (!S.dirty) return fn(); pending = fn; $('confirm').classList.add('show'); }
+$('cSave').onclick = async () => { $('confirm').classList.remove('show'); await save(); if (!S.dirty && pending) pending(); pending = null; };
+$('cDrop').onclick = () => { $('confirm').classList.remove('show'); S.dirty = false; if (pending) pending(); pending = null; };
+$('cCancel').onclick = () => { $('confirm').classList.remove('show'); pending = null; };
+addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------- batch ----------------
+let bItems = [];
+async function batchScan() {
+  const list = visibleFiles(), box = $('bList'); box.innerHTML = ''; bItems = []; $('bGo').disabled = true;
+  const vers = [$('bPx').checked && 'pixel', $('bHd').checked && 'hd'].filter(Boolean);
+  let done = 0; const total = list.length * vers.length;
+  for (const p of list) for (const v of vers) {
+    done++; $('bProg').style.width = (done / total * 100) + '%'; $('bStatus').textContent = `${done} / ${total}`;
+    if (v === 'hd' && !S.hd.has(p)) continue;
+    const rel = v === 'hd' ? hdPath(p) : p;
+    let im; try { const u = src(rel); im = await loadImg(u.startsWith('data:') ? u : u + '?t=' + Date.now()); } catch (e) { continue; }
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    keepSettings(); const opt = S.set[v];
+    const img = g.getImageData(0, 0, im.width, im.height), r = findFringe(img, im.width, im.height, opt);
+    if (!r.idx.length) continue;
+    const after = new ImageData(new Uint8ClampedArray(img.data), im.width, im.height); fixFringe(after, im.width, im.height, r, opt.mode);
+    const el = document.createElement('div'); el.className = 'bi';
+    el.innerHTML = `<div class="pair"><canvas></canvas><canvas></canvas></div><label><input type="checkbox" checked><span></span></label>`;
+    el.querySelector('span').textContent = `${rel.replace(/^sprites\//, '')} · ${r.idx.length} px`;
+    const [a, b] = el.querySelectorAll('canvas'); thumbOf(a, img, r); thumbOf(b, after);
+    box.appendChild(el); bItems.push({ rel, p, v, after, w: im.width, h: im.height, box: el.querySelector('input') });
+    if (v === 'pixel') S.fringe[p] = r.idx.length;
+  }
+  $('bStatus').textContent = bItems.length ? `${bItems.length} pictures have white edge pixels` : 'None found with these settings';
+  $('bGo').disabled = !bItems.length;
+}
+function thumbOf(cv, img, r) {
+  // crop to the picture's bounds, nearest-neighbour, with the fringe marked
+  const t = document.createElement('canvas'); t.width = img.width; t.height = img.height; const tg = t.getContext('2d'); tg.putImageData(img, 0, 0);
+  if (r) { tg.fillStyle = 'rgba(255,60,200,.95)'; for (const k of r.idx) tg.fillRect(k % img.width, (k / img.width) | 0, 1, 1); }
+  const s = Math.min(200 / img.width, 200 / img.height); cv.width = Math.max(1, Math.round(img.width * s)); cv.height = Math.max(1, Math.round(img.height * s));
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = s < 1; g.drawImage(t, 0, 0, cv.width, cv.height);
+}
+async function batchGo() {
+  const todo = bItems.filter(b => b.box.checked); let n = 0; $('bGo').disabled = true;
+  for (const b of todo) {
+    const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; c.getContext('2d').putImageData(b.after, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, b.v === 'hd' ? 'image/webp' : 'image/png', b.v === 'hd' ? .95 : undefined));
+    try { await put_(b.rel, blob); S.edits.add(b.rel); n++; b.box.closest('.bi').style.opacity = .4; } catch (e) { $('bStatus').textContent = String(e.message || e); return; }
+    $('bProg').style.width = (n / todo.length * 100) + '%'; $('bStatus').textContent = `Saved ${n} / ${todo.length}`;
+  }
+  $('bStatus').textContent = `Cleaned and saved ${n} pictures. Reload the game to see them.`; renderList();
+  if (S.path) openAsset(S.path, S.ver);
+}
+
+// ---------------- controls ----------------
+function setTool(t) { S.tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); view.style.cursor = t === 'pan' ? 'grab' : t === 'move' ? 'move' : 'crosshair'; }
+function setColor(c) { S.color = c.slice(); $('color').value = '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); $('alpha').value = c[3]; document.querySelectorAll('#swatches i').forEach(i => i.classList.toggle('sel', i.dataset.c === c.join(','))); if (S.tool === 'eraser' || S.tool === 'picker') setTool('pencil'); }
+function setSize(s) { S.size = s; $('size').value = s; $('sizeV').textContent = s; }
+function buildSwatches() {
+  const d = D(), cnt = new Map(); for (let i = 0; i < d.length; i += 4 * (S.ver === 'hd' ? 7 : 1)) { if (d[i + 3] < 200) continue; const k = (d[i] & 0xf8) + ',' + (d[i + 1] & 0xf8) + ',' + (d[i + 2] & 0xf8); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k]) => k.split(',').map(Number).concat(255));
+  top.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+  const box = $('swatches'); box.innerHTML = ''; for (const c of top) { const i = document.createElement('i'); i.style.background = `rgb(${c[0]},${c[1]},${c[2]})`; i.dataset.c = c.join(','); i.title = $('color').value; i.onclick = () => setColor(c); box.appendChild(i); }
+}
+document.querySelectorAll('#tools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('color').oninput = () => { const h = $('color').value; S.color = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).concat(+$('alpha').value); };
+$('alpha').oninput = () => { S.color[3] = +$('alpha').value; };
+$('size').oninput = () => setSize(+$('size').value);
+$('tol').oninput = () => { $('tolV').textContent = $('tol').value; };
+for (const id of ['fL', 'fS', 'fW']) $(id).oninput = () => { $(id + 'V').textContent = $(id).value; keepSettings(); updateCount(); };
+$('fScope').onchange = updateCount; $('fP').onchange = () => { keepSettings(); updateCount(); }; $('fMode').onchange = keepSettings;
+$('fShow').onclick = () => { S.preview = S.preview ? null : updateCount(); $('fShow').classList.toggle('on', !!S.preview); render(); };
+$('fApply').onclick = () => { if (!S.img) return; const region = $('fScope').value === 'frame' && !S.whole ? S.layout.frames[S.frame] : null; const r = findFringe(S.img, S.w, S.h, { region }); if (!r.idx.length) return status('Nothing to clean with these settings'); snapshot(); const n = fixFringe(S.img, S.w, S.h, r, $('fMode').value); S.preview = null; $('fShow').classList.remove('on'); changed(); status(`Cleaned ${n} pixels. Save to keep them.`, 'ok'); };
+$('speckGo').onclick = () => S.img && removeSpecks(+$('speck').value);
+$('nudgeL').onclick = () => nudge(-1, 0); $('nudgeR').onclick = () => nudge(1, 0); $('nudgeU').onclick = () => nudge(0, -1); $('nudgeD').onclick = () => nudge(0, 1);
+$('flipF').onclick = mirrorFrame;
+$('copyF').onclick = () => { if (S.img) { S.clip = frameData(); status('Frame copied'); } };
+$('pasteF').onclick = () => { if (!S.img || !S.clip) return; const f = S.layout.frames[S.frame]; if (S.clip.width !== f.w || S.clip.height !== f.h) return status('That frame is a different size', 'bad'); snapshot(); putFrame(S.frame, S.clip); changed(); };
+$('clearF').onclick = () => { if (!S.img) return; snapshot(); const f = S.layout.frames[S.frame]; putFrame(S.frame, new ImageData(f.w, f.h)); changed(); };
+$('verPixel').onclick = () => S.path && S.ver !== 'pixel' && guard(() => openAsset(S.path, 'pixel'));
+$('verHd').onclick = () => S.path && S.ver !== 'hd' && S.hd.has(S.path) && guard(() => openAsset(S.path, 'hd'));
+$('btnSave').onclick = save; $('btnRevert').onclick = revert; $('btnExport').onclick = exportEdits;
+$('btnDownload').onclick = () => { if (!S.cv) return; syncCanvas(); S.cv.toBlob(b => download(cur().split('/').pop(), b), S.ver === 'hd' ? 'image/webp' : 'image/png', S.ver === 'hd' ? .95 : undefined); };
+for (const [id, bg] of [['bgChecker', 'checker'], ['bgGrass', 'grass'], ['bgDark', 'dark'], ['bgLight', 'light']]) $(id).onclick = () => { S.bg = bg; ['bgChecker', 'bgGrass', 'bgDark', 'bgLight'].forEach(i => $(i).classList.toggle('on', i === id)); render(); };
+$('btnGrid').onclick = () => { S.grid = !S.grid; $('btnGrid').classList.toggle('on', S.grid); render(); };
+$('btnOnion').onclick = () => { S.onion = !S.onion; $('btnOnion').classList.toggle('on', S.onion); render(); };
+$('btnWhole').onclick = () => { if (!S.layout || S.layout.kind === 'single') return; S.whole = !S.whole; buildFrames(); fit(); updateCount(); };
+$('zIn').onclick = () => setZoom(S.z >= 1 ? Math.floor(S.z) + 1 : S.z * 1.25); $('zOut').onclick = () => setZoom(S.z > 1 ? Math.ceil(S.z) - 1 : S.z / 1.25); $('zFit').onclick = fit; $('zLbl').onclick = () => setZoom(1);
+$('q').oninput = renderList; $('cat').onchange = renderList; $('sort').onchange = renderList;
+$('btnBatch').onclick = () => { $('batch').classList.add('show'); $('bList').innerHTML = `<div class="empty">Press "Find them" to scan the ${visibleFiles().length} pictures in your current list.</div>`; };
+$('bClose').onclick = () => $('batch').classList.remove('show'); $('bScan').onclick = batchScan; $('bGo').onclick = batchGo;
+$('bAll').onclick = () => bItems.forEach(b => b.box.checked = true); $('bNone').onclick = () => bItems.forEach(b => b.box.checked = false);
+addEventListener('keydown', e => {
+  if (e.target.matches('input[type=search], input[type=number], input[type=range], select')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); save(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'c' && S.img) { S.clip = frameData(); status('Frame copied'); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'v') { $('pasteF').click(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === ' ') { spaceDown = true; view.style.cursor = 'grab'; e.preventDefault(); return; }
+  const tools = { b: 'pencil', e: 'eraser', i: 'picker', g: 'fill', r: 'fringe', m: 'move' }; if (tools[k]) return setTool(tools[k]);
+  const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+  if (arrows[k]) { e.preventDefault(); const m = e.shiftKey ? 4 : 1; nudge(arrows[k][0] * m, arrows[k][1] * m); return; }
+  if (k === '[') setSize(Math.max(1, S.size - 1)); if (k === ']') setSize(Math.min(+$('size').max, S.size + 1));
+  if (k === 'p') $('verPixel').click(); if (k === 'h') $('verHd').click();
+  if (k === ',' && S.layout) { S.frame = (S.frame - 1 + S.layout.frames.length) % S.layout.frames.length; S.whole = false; buildFrames(); render(); }
+  if (k === '.' && S.layout) { S.frame = (S.frame + 1) % S.layout.frames.length; S.whole = false; buildFrames(); render(); }
+});
+addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; setTool(S.tool); } });
+addEventListener('resize', resize);
+if (STATIC) $('saveNote').innerHTML = 'On this page your fixes are saved <b>in this browser</b>, and the game copy here ("Play with my edits") uses them. <b>Export edits</b> downloads them all as a zip laid out like the assets folder, ready to copy into the project; <b>Download</b> saves just this picture. <b>Revert</b> forgets a fix.';
+setTool('pencil'); loadSettings('pixel'); resize(); init();
+</script>
+</body>
+</html>

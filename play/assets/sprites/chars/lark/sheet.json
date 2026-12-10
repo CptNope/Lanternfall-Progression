@@ -1,0 +1,22 @@
+{
+ "frameWidth": 32,
+ "frameHeight": 48,
+ "rows": [
+  "down",
+  "left",
+  "right",
+  "up"
+ ],
+ "cols": [
+  "walk1",
+  "walk2",
+  "walk3",
+  "attack1",
+  "attack2",
+  "hurt"
+ ],
+ "idle": [
+  0,
+  1
+ ]
+}

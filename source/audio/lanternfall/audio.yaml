@@ -1,0 +1,231 @@
+# LANTERNFALL: music and sound effects for audio.py (sprite-tools/audio.py; how-to in ../README.txt).
+# Music follows the game's own TRACKS in src/core.js (same names and tempos). Sound ids are the
+# game's own sfx() names where they replace one; new sounds have new ids for the audio loader.
+# Kept on the game's synth: the menu blips (blip, cursor, ok, cancel, buzz, bump).
+
+project: lanternfall
+title: "LANTERNFALL: music and sound effects"
+takes: {music: 2, sfx: 2}
+sfx_negative: "music, melody, speech, words, singing, low quality, distorted, clipping, silence, very quiet, faint"
+clean: true
+loop_crossfade: 4
+sfx_loudness_db: -16
+# install_to: set once the game has an audio folder (assets/audio)
+
+music:
+  # All instrumental, looped in the game unless loop_crossfade is 0. Plain descriptions, no artist names.
+  - id: music_title
+    bpm: 84
+    key: D major
+    seconds: 90
+    tags: "16-bit fantasy JRPG title theme, instrumental, gentle harp arpeggios, warm string pads, a hopeful flute melody, soft timpani swells, starry night, a lone lantern in the dark, wistful and hopeful"
+  - id: music_world
+    bpm: 118
+    key: G major
+    seconds: 90
+    tags: "16-bit fantasy JRPG overworld theme, instrumental, heroic brass melody, marching snare, bright strings, adventurous and uplifting, journey across open fields, retro orchestral with a little chiptune shimmer"
+  - id: music_sea
+    bpm: 100
+    key: F major
+    seconds: 90
+    tags: "16-bit JRPG sailing theme, instrumental, rolling 6/8 feel, accordion and fiddle melody, plucked strings, gentle waves, sea breeze, cheerful seafaring adventure"
+  - id: music_sky
+    bpm: 132
+    key: A major
+    seconds: 90
+    tags: "16-bit JRPG airship flight theme, instrumental, soaring strings, bright brass fanfare melody, driving rhythm, wind and open sky, exhilarating freedom"
+  - id: music_desert
+    bpm: 108
+    key: D minor
+    seconds: 90
+    tags: "16-bit JRPG desert theme, instrumental, exotic harmonic minor melody on oud and flute, hand drums, shimmering heat, sand dunes and distant caravans"
+  - id: music_ash
+    bpm: 104
+    key: C minor
+    seconds: 90
+    tags: "16-bit JRPG volcanic wasteland theme, instrumental, low brooding strings, heavy toms, smouldering brass, embers drifting over grey ash, tense and weary"
+  - id: music_town
+    bpm: 100
+    key: C major
+    seconds: 90
+    tags: "16-bit JRPG village theme, instrumental, cosy and cheerful, bouncy pizzicato strings, flute and clarinet melody, light glockenspiel, market day in a friendly town"
+  - id: music_nerith
+    bpm: 96
+    key: Eb major
+    seconds: 90
+    tags: "16-bit JRPG underwater city theme, instrumental, gentle 3/4 waltz, music box and celesta melody, soft strings, drifting bubbles, dreamy and melancholy"
+  - id: music_undermarket
+    bpm: 104
+    key: A minor
+    seconds: 90
+    tags: "16-bit JRPG thieves' market theme, instrumental, sly swing rhythm, walking upright bass, muted trumpet and clarinet, finger snaps, sneaky and playful"
+  - id: music_ashtown
+    bpm: 88
+    key: G minor
+    seconds: 90
+    tags: "16-bit JRPG frontier town theme, instrumental, weary but warm, acoustic guitar and harmonica-like reed melody, soft strings, a town that endures under ash"
+  - id: music_dungeon
+    bpm: 76
+    key: E minor
+    seconds: 90
+    tags: "16-bit JRPG dungeon theme, instrumental, mysterious and cautious, low strings, dripping marimba ostinato, distant echoing bells, dark cave exploration"
+  - id: music_spire
+    bpm: 70
+    key: B minor
+    seconds: 90
+    tags: "16-bit JRPG dark tower theme, instrumental, ominous pipe organ, choir-like pads with no words, slow heavy bass, a sorceress's tower, dread and grandeur"
+  - id: music_deep
+    bpm: 60
+    key: D minor
+    seconds: 90
+    tags: "16-bit JRPG sea floor theme, instrumental, slow and calm, bell-like arpeggio, deep soft pads, whale-like low swells, deep blue silence, weightless"
+  - id: music_abyss
+    bpm: 66
+    key: C# minor
+    seconds: 90
+    tags: "16-bit JRPG final dungeon theme, instrumental, vast and eerie, dissonant string clusters, low drones, glassy crystal chimes, a chasm of magenta light"
+  - id: music_battle
+    bpm: 152
+    key: A minor
+    seconds: 90
+    tags: "16-bit JRPG battle theme, instrumental, energetic and heroic, driving bass ostinato, fast snare, punchy brass stabs, racing string melody, retro orchestral rock"
+  - id: music_boss
+    bpm: 158
+    key: E minor
+    seconds: 90
+    tags: "16-bit JRPG boss battle theme, instrumental, intense and dramatic, pounding timpani, aggressive brass, electric organ, urgent string runs, high stakes"
+  - id: music_crown
+    bpm: 150
+    key: F# minor
+    seconds: 90
+    tags: "16-bit JRPG climactic battle against a cursed crown, instrumental, choir pads with no words, frantic strings, heavy drums, pipe organ, epic and desperate"
+  - id: music_final
+    bpm: 140
+    key: D minor
+    seconds: 120
+    tags: "16-bit JRPG final boss theme, instrumental, epic orchestral rock, soaring heroic melody against dark minor harmony, pounding drums, full brass, the last stand of the lamplighters"
+  - id: music_victory
+    bpm: 140
+    key: C major
+    seconds: 20
+    loop_crossfade: 0
+    tags: "16-bit JRPG battle victory fanfare, instrumental, triumphant brass fanfare then a cheerful bouncy loop, bright and celebratory"
+  - id: music_gameover
+    bpm: 70
+    key: A minor
+    seconds: 20
+    loop_crossfade: 0
+    tags: "16-bit JRPG game over theme, instrumental, slow sad piano and strings, a single descending melody, quiet and somber"
+  - id: music_ending
+    bpm: 72
+    key: D major
+    seconds: 150
+    tags: "16-bit JRPG ending theme, instrumental, emotional and warm, the title melody on solo flute growing into full strings and gentle brass, lanterns lit across the world, bittersweet and hopeful"
+  # New tracks (the game needs a small change to play each one)
+  - id: music_cards
+    bpm: 96
+    key: G major
+    seconds: 90
+    tags: "16-bit JRPG tavern card game theme, instrumental, relaxed and playful, plucked lute and acoustic guitar, light tambourine, a friendly game by candlelight"
+  - id: music_heist
+    bpm: 112
+    key: E minor
+    seconds: 90
+    tags: "16-bit JRPG sneaking heist theme, instrumental, tiptoeing pizzicato bass, muted brushes, suspenseful staccato strings, a sly flute, stealthy and tense"
+  - id: music_arena
+    bpm: 136
+    key: D major
+    seconds: 90
+    tags: "16-bit JRPG coliseum tournament theme, instrumental, bold brass fanfares, marching drums, crowd-pumping rhythm, competitive and exciting"
+  - id: music_home
+    bpm: 80
+    key: F major
+    seconds: 60
+    tags: "16-bit JRPG music box lullaby, instrumental, a tender music box melody with soft warm pads, a cosy home at night, nostalgic"
+  # Jingles: short melodic stingers that replace the synth ones (not looped)
+  - {id: jingle_chest, bpm: 120, key: C major, seconds: 4, loop_crossfade: 0, tags: "very short 16-bit JRPG treasure chest jingle, instrumental, a bright rising four-note arpeggio on bells and harp, sparkle"}
+  - {id: jingle_item, bpm: 120, key: C major, seconds: 3, loop_crossfade: 0, tags: "very short 16-bit JRPG item get jingle, instrumental, two quick happy notes on bells"}
+  - {id: jingle_levelup, bpm: 132, key: C major, seconds: 5, loop_crossfade: 0, tags: "short 16-bit JRPG level up fanfare, instrumental, quick triumphant brass and bell flourish"}
+  - {id: jingle_inn, bpm: 80, key: F major, seconds: 6, loop_crossfade: 0, tags: "short 16-bit JRPG inn rest jingle, instrumental, a gentle lullaby phrase on harp and flute, sleep and morning"}
+  - {id: jingle_save, bpm: 100, key: G major, seconds: 4, loop_crossfade: 0, tags: "very short 16-bit JRPG save game chime, instrumental, three soft ascending bell tones"}
+  - {id: jingle_lantern, bpm: 72, key: D major, seconds: 6, loop_crossfade: 0, tags: "short 16-bit JRPG magical lantern lighting jingle, instrumental, a shimmering rising harp glissando with soft choir pad, warm glow"}
+  - {id: jingle_cardwin, bpm: 120, key: G major, seconds: 5, loop_crossfade: 0, tags: "short 16-bit JRPG card game win jingle, instrumental, a cheerful lute and tambourine flourish"}
+
+sfx:
+  # Combat and magic (replace the game's synth sounds)
+  - {id: hit, seconds: 1, prompt: "a sword striking a creature, punchy impact thud with a short slap, close, dry"}
+  - {id: crit, seconds: 1, prompt: "a heavy critical sword strike, sharp metallic slash followed by a deep powerful impact, close"}
+  - {id: slash, seconds: 1, prompt: "a fast sword slash cutting through the air, crisp whoosh, close, dry"}
+  - {id: miss, seconds: 1, prompt: "a quick swing that misses, light airy whoosh, close"}
+  - {id: ko, seconds: 2, prompt: "a fallen hero collapsing to the ground, soft body thud with a short descending magical fade"}
+  - {id: boom, seconds: 3, prompt: "a big magical explosion, deep booming blast with crackling debris, outdoor"}
+  - {id: fire, seconds: 2, prompt: "a fire spell, a burst of roaring flames whooshing outward, crackling, close"}
+  - {id: ice, seconds: 2, prompt: "an ice spell, crystals forming and shattering with bright glassy tinkles, close"}
+  - {id: bolt, seconds: 2, prompt: "a lightning spell, a sharp electric crack and thunderclap with buzzing static"}
+  - {id: holy, seconds: 2, prompt: "a holy light spell, a shimmering bright chime swell with soft sparkling tones"}
+  - {id: dark, seconds: 2, prompt: "a dark magic spell, a deep ominous whooshing rumble with a low distorted hum"}
+  - {id: water, seconds: 2, prompt: "a water spell, a rushing wave crashing and splashing, close"}
+  - {id: heal, seconds: 2, prompt: "a healing spell, gentle rising sparkling chimes with a soft warm swell"}
+  - {id: buff, seconds: 1, prompt: "a power-up spell, a quick bright rising shimmer, magical"}
+  - {id: poison, seconds: 1, prompt: "poison taking effect, a sickly bubbling gurgle with a soft hiss"}
+  - {id: encounter, seconds: 2, prompt: "a sudden battle starting, a sharp dramatic swoosh with a shattering glass sweep"}
+  - {id: run, seconds: 1, prompt: "quick footsteps running away on dirt with a fast cloth whoosh"}
+  # World
+  - {id: door, seconds: 1, prompt: "an old wooden door creaking open, close, dry"}
+  - {id: stairs, seconds: 1, prompt: "a few footsteps going down stone stairs, close, echoing"}
+  - {id: splash, seconds: 1, prompt: "something small splashing into a pond, close"}
+  - {id: bite, seconds: 1, prompt: "a fishing line suddenly tugged by a fish, a sharp plop and line twang"}
+  - {id: reel, seconds: 1, prompt: "a fishing reel clicking quickly as line is wound in, close"}
+  - {id: forge, seconds: 1, prompt: "a blacksmith's hammer striking hot metal on an anvil, bright ringing clang, close"}
+  - {id: meow, seconds: 1, prompt: "a small cat meowing once, friendly, close, no music"}
+  - {id: chest_creak, seconds: 1, prompt: "a heavy wooden treasure chest lid creaking open, close, dry"}
+  - {id: coins, seconds: 1, prompt: "a handful of gold coins jingling into a pouch, close"}
+  - {id: equip, seconds: 1, prompt: "armour being put on, a short leather and metal rustle with a clink"}
+  - {id: ship_creak, seconds: 4, prompt: "an old wooden sailing ship creaking on the waves, ropes and timber, gentle sea"}
+  - {id: airship, seconds: 4, prompt: "a propeller airship engine humming steadily with wind rushing past"}
+  # Monster cries, one per family
+  - {id: cry_slime, seconds: 1, prompt: "a small slime creature, a wet squishy bloop, cute, close, no voice"}
+  - {id: cry_bat, seconds: 1, prompt: "a bat screeching with fluttering leathery wings, close"}
+  - {id: cry_goblin, seconds: 1, prompt: "a small goblin creature snarling and cackling, no words, close"}
+  - {id: cry_beast, seconds: 1, prompt: "a wild wolf-like beast growling and snarling, close"}
+  - {id: cry_plant, seconds: 1, prompt: "a plant monster rustling leaves with a dry creaking hiss"}
+  - {id: cry_serpent, seconds: 1, prompt: "a giant serpent hissing loudly, close"}
+  - {id: cry_gloomcap, seconds: 2, prompt: "a giant mushroom monster puffing spores, a soft deep whoomp with a hiss"}
+  - {id: cry_crab, seconds: 1, prompt: "a big crab clacking its pincers, hard shell clicks, close"}
+  - {id: cry_skeleton, seconds: 1, prompt: "a skeleton rattling its bones, dry clattering, close"}
+  - {id: cry_ghost, seconds: 2, prompt: "a ghost wailing softly, an eerie airy moan with echo, no words"}
+  - {id: cry_warden, seconds: 2, prompt: "a huge armoured guardian, a deep metallic groan and heavy clank"}
+  - {id: cry_golem, seconds: 2, prompt: "a stone golem moving, grinding rocks and a deep rumble"}
+  - {id: cry_imp, seconds: 1, prompt: "a tiny mischievous imp giggling, high pitched, no words"}
+  - {id: cry_ogre, seconds: 1, prompt: "a big ogre bellowing a deep angry roar, no words"}
+  - {id: cry_witch, seconds: 2, prompt: "a dark sorceress casting, a cold whispery magical swirl, no words"}
+  - {id: cry_knight, seconds: 1, prompt: "an armoured knight stepping forward, clanking plate armour and a drawn sword"}
+  - {id: cry_eye, seconds: 1, prompt: "a floating eye monster, a wet blink and an eerie warbling hum"}
+  - {id: cry_wyrm, seconds: 3, prompt: "a huge dragon roaring, deep and powerful, echoing"}
+  - {id: cry_king, seconds: 2, prompt: "a dark king's menacing low growl with a heavy rumble, no words"}
+  - {id: cry_crown, seconds: 2, prompt: "a cursed crown humming with power, a resonant metallic drone swelling"}
+  - {id: cry_king2, seconds: 3, prompt: "a monstrous shadow king's distorted roar tearing apart, very deep, no words"}
+  - {id: cry_jelly, seconds: 1, prompt: "a jellyfish pulsing underwater, soft wet bloops and bubbles"}
+  - {id: cry_angler, seconds: 1, prompt: "an anglerfish snapping its jaws underwater, muffled crunch and bubbles"}
+  - {id: cry_tide, seconds: 3, prompt: "a towering wave rising and crashing with a deep roar"}
+  # Ambience (looped quietly under the music by the game)
+  - {id: amb_rain, seconds: 10, prompt: "steady gentle rain falling on a village, soft and even, no thunder"}
+  - {id: amb_wind, seconds: 10, prompt: "cold wind blowing steadily over open snowfields, even, no gusts"}
+  - {id: amb_waves, seconds: 10, prompt: "calm sea waves lapping on a beach, steady and even"}
+  - {id: amb_town, seconds: 10, prompt: "a quiet village square, distant murmuring crowd, birds, no clear words"}
+  - {id: amb_cave, seconds: 10, prompt: "a damp cave, slow water drips echoing, low air rumble"}
+  - {id: amb_deep, seconds: 10, prompt: "deep underwater ambience, muffled low hum and slowly rising bubbles"}
+  - {id: amb_fire, seconds: 10, prompt: "a fireplace crackling softly in a cosy room"}
+  - {id: amb_night, seconds: 10, prompt: "a calm summer night, crickets chirping steadily"}
+  # Footsteps, one per surface
+  - {id: step_grass, seconds: 1, prompt: "a single soft footstep on grass, close, dry"}
+  - {id: step_stone, seconds: 1, prompt: "a single footstep on a stone floor, close, light echo"}
+  - {id: step_wood, seconds: 1, prompt: "a single footstep on creaky wooden floorboards, close"}
+  - {id: step_sand, seconds: 1, prompt: "a single footstep on dry sand, close"}
+  - {id: step_snow, seconds: 1, prompt: "a single footstep crunching in fresh snow, close"}
+  - {id: step_water, seconds: 1, prompt: "a single footstep splashing in shallow water, close"}
+  # Lanterns & Lies
+  - {id: card_flip, seconds: 1, prompt: "a single playing card flipped over on a felt table, crisp paper snap, close"}
+  - {id: card_place, seconds: 1, prompt: "a playing card placed down firmly on a felt table, soft tap, close"}
+  - {id: card_capture, seconds: 1, prompt: "a playing card flipped with a little magical shimmer, quick sparkle, close"}
+  - {id: card_shuffle, seconds: 2, prompt: "a deck of playing cards being shuffled, close"}

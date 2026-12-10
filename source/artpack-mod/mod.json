@@ -1,0 +1,7 @@
+{
+  "$schema": "../../content/schema/mod.schema.json",
+  "name": "Lanternfall Art Pack",
+  "version": "0.2.0",
+  "description": "Generated sprites, music and sound in place of the vector art and synth, where a file exists. F8 switches it on and off.",
+  "author": "Jeremy Anderson Tech"
+}

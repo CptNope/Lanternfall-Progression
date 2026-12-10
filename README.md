@@ -1,20 +1,31 @@
 # Lanternfall Progression
 
-How [Lanternfall](https://github.com/CptNope/Laternfall) went from art and music drawn entirely in code to a generated art pack, score and sound set, made locally in ComfyUI.
+How [Lanternfall](https://github.com/CptNope/Laternfall) went from art and music drawn entirely in code to a generated art pack, score and sound set, made locally in ComfyUI, with a playable copy of the game and the art editor used to clean it up.
 
-- **[Art](index.html)**: seven game scenes and the title screen sweep from the original **vector** art to the new **pixel art** and the **full-resolution** version; the party walking, monsters animating and portraits close up. One self-contained HTML file.
-- **[Music & sound](music.html)**: the original **synth** music (recorded from the game) against the new **generated** score, with an A/B switch that keeps your place; two new themes; sound effects and jingles side by side.
+**Site:** https://cptnope.github.io/Lanternfall-Progression/
 
-Captured from the local art-pack test build in December 2026. The original game had no image or audio files; everything here is from its own drawing and synth code, or from the generated packs.
+| Page | What |
+| --- | --- |
+| [Art](index.html) | The title screen and seven scenes sweep from the original **vector** art to the **pixel art** and the **full-resolution** version; the party walking, monsters animating, portraits close up. |
+| [Music & sound](music.html) | The original **synth** music, recorded from the game, against the **generated** score, with an A/B switch that keeps your place; sound effects and jingles side by side. |
+| [Play](play/index.html) | The whole game in three looks: vector (`game.html?art=off`), pixel art (`?hd=0`) and full resolution. In the game, F8 turns the new art on and off and F9 switches pixel / full resolution. Saves are kept apart from the main game. |
+| [Art editor](editor/index.html) | Clean up white edge pixels left by the background cut-out, touch up pictures and edit animation frames. On this site, fixes are kept in your browser, the Play copy uses them, and **Export edits** downloads them as a zip laid out like `play/assets`. |
 
-## Files
+## Folders
 
 | Path | What |
 | --- | --- |
-| `index.html` | Art progression (images embedded) |
-| `music.html` | Music & sound progression |
-| `audio/music/*-synth.mp3`, `*-new.mp3` | First 30 s of each track, loudness-matched (−16 LUFS) |
-| `audio/sfx/*-synth.mp3`, `*-new.mp3` | Sound effects and jingles, peak-matched |
+| `play/game.html` | Lanternfall built with the art-pack mod (`source/artpack-mod`) |
+| `play/art-index.js` | List of the pictures, animations and sounds that exist (`source/make_index.py`) |
+| `play/assets/` | The art pack: pixel art (`sprites/`, `backgrounds/`, `cards/`, `tiles/`, `icons/`, `ui/`) and full resolution (`hd/`, WebP at 4×) |
+| `play/audio/` | 25 music tracks (128 kbps), 7 jingles, 71 sound effects |
+| `audio/` | 30-second comparison clips for the music page |
+| `editor/` | The art editor (static mode) |
+| `source/` | The ComfyUI batch and manifest, picks, full-resolution export, audio plan, the art-pack mod, and the local test-build server and editor |
+
+## Working locally
+
+`source/test-build` is the local version: `Play Lanternfall test build.bat` serves the game and `Edit Lanternfall art.bat` opens the editor, which saves fixes straight to `batch\edits` next to the generated art. To bring fixes made on this site into the project, export them from the editor and copy the `edits` folder from the zip into `batch\edits` (or over `play/assets` here).
 
 ## Made with
 
